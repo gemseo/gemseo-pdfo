@@ -37,7 +37,9 @@ from scipy.optimize import rosen
 from scipy.optimize import rosen_der
 
 from gemseo_pdfo.pdfo import PDFOOpt
+from gemseo_pdfo.settings.pdfo_bobyqa_settings import PDFO_BOBYQA_Settings
 from gemseo_pdfo.settings.pdfo_cobyla_settings import PDFO_COBYLA_Settings
+from gemseo_pdfo.settings.pdfo_newuoa_settings import PDFO_NEWUOA_Settings
 
 pytest.importorskip("pdfo", reason="pdfo is not available")
 
@@ -198,3 +200,17 @@ def test_unbounded_variable(ensure_bounds):
         settings_model=PDFO_COBYLA_Settings(max_iter=500, ensure_bounds=ensure_bounds),
     )
     assert result.x_opt == pytest.approx([5.0, 0.0], abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("settings_class", "algo_name"),
+    [
+        (PDFO_BOBYQA_Settings, "PDFO_BOBYQA"),
+        (PDFO_COBYLA_Settings, "PDFO_COBYLA"),
+        (PDFO_NEWUOA_Settings, "PDFO_NEWUOA"),
+    ],
+)
+def test_settings_model(settings_class, algo_name):
+    """Check that a settings model selects its algorithm."""
+    result = execute_algo(Rosenbrock(), settings_model=settings_class(max_iter=10))
+    assert result.optimizer_name == algo_name
