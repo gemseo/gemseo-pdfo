@@ -135,7 +135,7 @@ class TestPDFO(TestCase):
         def run_pb(settings):
             design_space = DesignSpace()
             design_space.add_variable(
-                "x1", 2, DesignSpace.DesignVariableType.REAL, -1.0, 1.0, 0.0
+                "x1", 2, lower_bound=-1.0, upper_bound=1.0, value=0.0
             )
             problem = OptimizationProblem(design_space)
             problem.objective = ArrayFunction(rosen, "Rosenbrock", "obj", rosen_der)
