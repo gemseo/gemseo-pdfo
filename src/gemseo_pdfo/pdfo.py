@@ -57,7 +57,7 @@ class PDFOAlgorithmDescription(OptimizationAlgorithmDescription):
     library_name: str = "PDFO"
 
     settings_class: type[BasePDFOSettings] = BasePDFOSettings
-    """The option valiation model for  PDFO optimization library."""
+    """The settings validation model of the PDFO optimization library."""
 
 
 class PDFOOpt(BaseOptimizationLibrary):
@@ -144,11 +144,8 @@ class PDFOOpt(BaseOptimizationLibrary):
             """
             return real(problem.objective.evaluate(x))
 
-        def ensure_bounds_fun(x_vect):
-            return real_part_fun(self._problem.input_space.project_into_bounds(x_vect))
-
         opt_result = pdfo(
-            fun=ensure_bounds_fun if ensure_bounds else real_part_fun,
+            fun=self.__ensure_bounds(real_part_fun) if ensure_bounds else real_part_fun,
             x0=x_0,
             method=self.ALGORITHM_INFOS[self._algo_name].internal_algorithm_name,
             bounds=list(zip(l_b, u_b, strict=False)),
