@@ -31,6 +31,8 @@ and this project adheres to
 ### Changed
 
 - Support for GEMSEO 7.
+- `PDFOAlgorithmDescription.Settings` is renamed to `settings_class`,
+  following GEMSEO 7.
 - The `numpy<2` requirement is removed,
   as `gemseo[all]` 7 requires NumPy 2.
 
