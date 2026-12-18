@@ -134,30 +134,6 @@ class TestPDFO(TestCase):
         assert is_nan
         assert pytest.approx(opt_result.x_opt[0], rel=1e-3) == 0.7
 
-    def test_xtol_ftol_activation(self):
-        def run_pb(settings):
-            design_space = DesignSpace()
-            design_space.add_variable(
-                "x1", 2, lower_bound=-1.0, upper_bound=1.0, value=0.0
-            )
-            problem = OptimizationProblem(design_space)
-            problem.objective = ArrayFunction(rosen, "Rosenbrock", "obj", rosen_der)
-            res = OptimizationLibraryFactory().execute(
-                problem, settings=PDFO_COBYLA_Settings(**settings)
-            )
-            return res, problem
-
-        for tol_name in (
-            "ftol_abs",
-            "ftol_rel",
-            "xtol_abs",
-            "xtol_rel",
-        ):
-            res, pb = run_pb({tol_name: 1e10})
-            assert tol_name in res.message
-            # Check that the criteria is activated as ap
-            assert len(pb.database) == 3
-
 
 def get_options(algo_name):
     """
@@ -183,6 +159,20 @@ for test_method in suite_tests.generate_test("PDFOOpt", get_options, get_pb_opti
 def test_library_name():
     """Check the library name."""
     assert PDFOOpt.LIBRARY_NAME == "PDFO"
+
+
+@pytest.mark.parametrize("tol_name", ["ftol_abs", "ftol_rel", "xtol_abs", "xtol_rel"])
+def test_xtol_ftol_activation(tol_name):
+    """Check that a tolerance criterion stops the algorithm."""
+    design_space = DesignSpace()
+    design_space.add_variable("x1", 2, lower_bound=-1.0, upper_bound=1.0, value=0.0)
+    problem = OptimizationProblem(design_space)
+    problem.objective = ArrayFunction(rosen, "Rosenbrock", "obj", rosen_der)
+    result = OptimizationLibraryFactory().execute(
+        problem, settings=PDFO_COBYLA_Settings(**{tol_name: 1e10})
+    )
+    assert tol_name in result.message
+    assert len(problem.database) == 3
 
 
 @pytest.mark.parametrize(
