@@ -184,7 +184,9 @@ def test_library_name():
     assert PDFOOpt.LIBRARY_NAME == "PDFO"
 
 
-@pytest.mark.parametrize("ensure_bounds", [False, True])
+@pytest.mark.parametrize(
+    "ensure_bounds", [False, True], ids=["without ensure_bounds", "with ensure_bounds"]
+)
 def test_unbounded_variable(ensure_bounds):
     """Check that an unbounded variable is not projected onto [0, 1].
 
