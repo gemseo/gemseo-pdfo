@@ -33,6 +33,7 @@ from gemseo.util.testing.opt_lib_test_base import OptLibraryTestBase
 from numpy import inf
 from numpy import isnan
 from numpy import nan
+from numpy.testing import assert_allclose
 from scipy.optimize import rosen
 from scipy.optimize import rosen_der
 
@@ -201,7 +202,7 @@ def test_unbounded_variable(ensure_bounds):
         problem,
         settings_model=PDFO_COBYLA_Settings(max_iter=500, ensure_bounds=ensure_bounds),
     )
-    assert result.x_opt == pytest.approx([5.0, 0.0], abs=1e-4)
+    assert_allclose(result.x_opt, [5.0, 0.0], atol=1e-4)
 
 
 @pytest.mark.parametrize(
