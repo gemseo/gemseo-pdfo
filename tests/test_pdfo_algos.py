@@ -24,19 +24,23 @@ from unittest import TestCase
 
 import pytest
 from gemseo import execute_algo
-from gemseo.algos.design_space import DesignSpace
-from gemseo.algos.opt.factory import OptimizationLibraryFactory
-from gemseo.algos.optimization_problem import OptimizationProblem
-from gemseo.core.mdo_functions.mdo_function import MDOFunction
-from gemseo.problems.optimization.rosenbrock import Rosenbrock
-from gemseo.utils.testing.opt_lib_test_base import OptLibraryTestBase
+from gemseo.core.function.array_function import ArrayFunction
+from gemseo.optimization import OptimizationProblem
+from gemseo.optimization.factory import OptimizationLibraryFactory
+from gemseo.problem.optimization.rosenbrock import Rosenbrock
+from gemseo.space import DesignSpace
+from gemseo.util.testing.opt_lib_test_base import OptLibraryTestBase
+from numpy import inf
 from numpy import isnan
 from numpy import nan
+from numpy.testing import assert_allclose
 from scipy.optimize import rosen
 from scipy.optimize import rosen_der
 
 from gemseo_pdfo.pdfo import PDFOOpt
+from gemseo_pdfo.settings.pdfo_bobyqa_settings import PDFO_BOBYQA_Settings
 from gemseo_pdfo.settings.pdfo_cobyla_settings import PDFO_COBYLA_Settings
+from gemseo_pdfo.settings.pdfo_newuoa_settings import PDFO_NEWUOA_Settings
 
 pytest.importorskip("pdfo", reason="pdfo is not available")
 
@@ -130,30 +134,6 @@ class TestPDFO(TestCase):
         assert is_nan
         assert pytest.approx(opt_result.x_opt[0], rel=1e-3) == 0.7
 
-    def test_xtol_ftol_activation(self):
-        def run_pb(settings):
-            design_space = DesignSpace()
-            design_space.add_variable(
-                "x1", 2, DesignSpace.DesignVariableType.FLOAT, -1.0, 1.0, 0.0
-            )
-            problem = OptimizationProblem(design_space)
-            problem.objective = MDOFunction(rosen, "Rosenbrock", "obj", rosen_der)
-            res = OptimizationLibraryFactory().execute(
-                problem, algo_name="PDFO_COBYLA", **settings
-            )
-            return res, problem
-
-        for tol_name in (
-            "ftol_abs",
-            "ftol_rel",
-            "xtol_abs",
-            "xtol_rel",
-        ):
-            res, pb = run_pb({tol_name: 1e10})
-            assert tol_name in res.message
-            # Check that the criteria is activated as ap
-            assert len(pb.database) == 3
-
 
 def get_options(algo_name):
     """
@@ -179,3 +159,51 @@ for test_method in suite_tests.generate_test("PDFOOpt", get_options, get_pb_opti
 def test_library_name():
     """Check the library name."""
     assert PDFOOpt.LIBRARY_NAME == "PDFO"
+
+
+@pytest.mark.parametrize("tol_name", ["ftol_abs", "ftol_rel", "xtol_abs", "xtol_rel"])
+def test_xtol_ftol_activation(tol_name):
+    """Check that a tolerance criterion stops the algorithm."""
+    design_space = DesignSpace()
+    design_space.add_variable("x1", 2, lower_bound=-1.0, upper_bound=1.0, value=0.0)
+    problem = OptimizationProblem(design_space)
+    problem.objective = ArrayFunction(rosen, "Rosenbrock", "obj", rosen_der)
+    result = OptimizationLibraryFactory().execute(
+        problem, settings=PDFO_COBYLA_Settings(**{tol_name: 1e10})
+    )
+    assert tol_name in result.message
+    assert len(problem.database) == 3
+
+
+@pytest.mark.parametrize(
+    "ensure_bounds", [False, True], ids=["without ensure_bounds", "with ensure_bounds"]
+)
+def test_unbounded_variable(ensure_bounds):
+    """Check that an unbounded variable is not projected onto [0, 1].
+
+    The working space normalizes only the bounded variables.
+    """
+    design_space = DesignSpace()
+    design_space.add_variable("x", lower_bound=-inf, upper_bound=inf, value=0.0)
+    design_space.add_variable("y", lower_bound=-1.0, upper_bound=1.0, value=0.5)
+    problem = OptimizationProblem(design_space)
+    problem.objective = ArrayFunction(lambda x: (x[0] - 5.0) ** 2 + x[1] ** 2, "f")
+    result = execute_algo(
+        problem,
+        settings_model=PDFO_COBYLA_Settings(max_iter=500, ensure_bounds=ensure_bounds),
+    )
+    assert_allclose(result.x_opt, [5.0, 0.0], atol=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("settings_class", "algo_name"),
+    [
+        (PDFO_BOBYQA_Settings, "PDFO_BOBYQA"),
+        (PDFO_COBYLA_Settings, "PDFO_COBYLA"),
+        (PDFO_NEWUOA_Settings, "PDFO_NEWUOA"),
+    ],
+)
+def test_settings_model(settings_class, algo_name):
+    """Check that a settings model selects its algorithm."""
+    result = execute_algo(Rosenbrock(), settings_model=settings_class(max_iter=10))
+    assert result.optimizer_name == algo_name

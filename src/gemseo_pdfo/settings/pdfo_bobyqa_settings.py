@@ -21,5 +21,3 @@ from gemseo_pdfo.settings.base_pdfo_settings import BasePDFOSettings
 
 class PDFO_BOBYQA_Settings(BasePDFOSettings):  # noqa: N801
     """The PDFO BOBYQA setting."""
-
-    _TARGET_CLASS_NAME = "BOBYQA"

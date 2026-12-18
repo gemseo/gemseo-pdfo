@@ -21,5 +21,3 @@ from gemseo_pdfo.settings.base_pdfo_settings import BasePDFOSettings
 
 class PDFO_NEWUOA_Settings(BasePDFOSettings):  # noqa: N801
     """The PDFO NEWUOA setting."""
-
-    _TARGET_CLASS_NAME = "NEWUOA"
