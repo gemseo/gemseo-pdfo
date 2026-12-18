@@ -38,6 +38,7 @@ and this project adheres to
 
 ### Removed
 
+- Support for GEMSEO 6.
 - Support for Python 3.10.
 
 ### Fixed

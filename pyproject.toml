@@ -21,7 +21,8 @@ dynamic = ["version"]
 requires-python = ">=3.11, <3.13"
 dependencies = [
     # gemseo[all] requires pydoe >=1, which requires NumPy 2.
-    "gemseo >=6.3,<7",
+    # gemseo 7.0.0rc0 does not import with NumPy 1.
+    "gemseo >=7.0.0rc1,<8",
     # Workaround pdfo not compatible with numpy 2.
     "numpy <2",
     "pdfo >=1.0.0,<=2.2.0",
